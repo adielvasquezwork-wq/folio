@@ -792,11 +792,15 @@
 
   /* Hoops desk accessory */
   #hoops { right: clamp(104px, 12vw, 240px); top: calc(var(--bar) + env(safe-area-inset-top, 0px) + 96px); width: 428px; }
-  .hoops-body { padding: 10px 12px 12px; }
+  .hoops-body { padding: 10px 12px 12px; container-type: inline-size; }
+  @container (max-width: 389px) { .g-more { display: none; } }          /* four games on a phone: shorter names */
+  @container (max-width: 290px) { .hoops-body .game { padding: 0 8px; } }
   .hoops-bar { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .hoops-bar b { padding: 0 3px; font-weight: 600; letter-spacing: .14em; }
   .hoops-bar b.is-lit { border-radius: 3px; background: var(--ink); color: var(--paper); }
   .hoops-bar i { font-style: normal; color: var(--graphite); opacity: .6; }  /* letters not taken yet */
+  .hoops-bar span { transition: opacity .25s ease; }
+  .hoops-bar .is-idle { opacity: .4; }                                  /* 2 Players: whoever isn't shooting */
   .games { display: flex; width: max-content; max-width: 100%; margin: 0 auto 10px; padding: 2px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
   .game { height: 22px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--graphite); font: 500 12px/1 var(--font); white-space: nowrap; cursor: default; transition: background-color .25s ease, color .25s ease; }
   .game:hover { color: var(--ink); }
@@ -1562,9 +1566,10 @@
   </header>
   <div class="wbody hoops-body">
     <div class="games" role="group" aria-label="Game">
-      <button class="game" type="button" data-game="free" aria-pressed="true">Shootaround</button>
-      <button class="game" type="button" data-game="clock" aria-pressed="false">60 Seconds</button>
-      <button class="game" type="button" data-game="horse" aria-pressed="false">HORSE vs Bez</button>
+      <button class="game" type="button" data-game="free" aria-pressed="true" aria-label="Shootaround">Shoot<span class="g-more">around</span></button>
+      <button class="game" type="button" data-game="clock" aria-pressed="false" aria-label="60 Seconds">60 Sec<span class="g-more">onds</span></button>
+      <button class="game" type="button" data-game="horse" aria-pressed="false" aria-label="HORSE vs Bez">HORSE<span class="g-more"> vs Bez</span></button>
+      <button class="game" type="button" data-game="duel" aria-pressed="false">2 Players</button>
     </div>
     <div class="hoops-bar" id="h-stats">
       <span>Score <b id="h-score">0</b></span>
@@ -3226,7 +3231,16 @@
       free: 'Or aim with the arrow keys and shoot with Space. Threes from behind the line.',
       clock: 'Score all you can in 60 seconds. Three in a row doubles your points, six triples them.',
       horse: 'Make your shot and Bez has to match it from the same spot. Miss a match, take a letter.',
+      duel: 'Two players, one screen. Each round you both shoot from the same spot; threes count 3. Five rounds, and the last is worth double.',
     };
+    // 2 Players: where each round is shot from, and what makes it harder.
+    const ROUNDS = [
+      { lo: 92, hi: 124 },
+      { lo: 74, hi: 112 },
+      { lo: 16, hi: 64, say: 'From three.' },
+      { lo: 40, hi: 120, lift: -10, say: 'The hoop’s up.' },
+      { lo: 16, hi: 124, x2: true },
+    ];
     const WORD = 'HORSE';
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
@@ -3237,7 +3251,8 @@
     let score = 0, streak = 0, best = parseInt(store.get(KEY), 10) || 0;
     let wait = 0, rest = 0, trail = [], raf = 0, last = 0, dirty = true, tick = 0, now = 0, acc = 0, litUntil = 0;
     let shake = 0, sparks = [], pops = [], banner = null, nextSpot = null;
-    let game = 'free', clock = null, horse = null, bezTimer = 0;
+    let game = 'free', clock = null, horse = null, duel = null, bezTimer = 0;
+    const series = [0, 0];                       // 2 Players: games won this visit
     let clockBest = parseInt(store.get(CLOCK_KEY), 10) || 0;
     const record = (() => { try { return JSON.parse(store.get(HORSE_KEY)) || { w: 0, l: 0 }; } catch (e) { return { w: 0, l: 0 }; } })();
     // The hoop rides up and down late in a 60-second game; these move with it.
@@ -3272,6 +3287,10 @@
           '</b></span><span>Bonus <b>×' + mult() + '</b></span><span>Best <b>' + clockBest + '</b></span>';
       } else if (game === 'horse') {
         statsEl.innerHTML = '<span>You <b>' + word(horse.you) + '</b></span><span>' + turnText() + '</span><span>Bez <b>' + word(horse.bez) + '</b></span>';
+      } else if (game === 'duel') {
+        const d = duel, cell = (p) => '<span' + (d.over ? (d.winner === p ? '' : ' class="is-idle"') : d.turn === p ? '' : ' class="is-idle"') +
+          '>P' + (p + 1) + ' <b class="h-main' + (d.lit === p ? lit : '') + '">' + d.score[p] + '</b></span>';
+        statsEl.innerHTML = cell(0) + '<span>' + roundText() + '</span>' + cell(1);
       } else {
         statsEl.innerHTML = '<span>Score <b id="h-score" class="h-main' + lit + '">' + score + '</b></span><span>Streak <b id="h-streak">' + streak +
           '</b></span><span>Best streak <b id="h-best">' + best + '</b></span>';
@@ -3486,11 +3505,13 @@
       if (netStep(dt)) dirty = true;
     }
 
-    /* Games: free shooting, 60 seconds on the clock, and HORSE against Bez. */
+    /* Games: free shooting, 60 seconds on the clock, HORSE against Bez,
+       and a shootout for two people sharing one screen. */
     function canShoot(by = 'you') {
       if (by !== 'you') return true;
       if (game === 'clock') return clock.phase === 'play';
       if (game === 'horse') return !horse.over && horse.turn === 'you';
+      if (game === 'duel') return !duel.over;
       return true;
     }
     const canAim = () => (state === 'ready' || state === 'drop') && canShoot();
@@ -3513,7 +3534,7 @@
       setLift(0);
       banner = null;
       if (was !== 'free' || name !== 'free') streak = 0;
-      clock = horse = null;
+      clock = horse = duel = null;
       if (name === 'clock') {
         clock = { left: 60, pts: 0, made: 0, shots: 0, threes: 0, phase: 'count', count: 3.6, shown: 4, moving: false };
         queue(null, 0.1);
@@ -3521,6 +3542,15 @@
       } else if (name === 'horse') {
         horse = { you: 0, bez: 0, setter: 'you', turn: 'you', phase: 'set', spot: 0, over: false };
         nextSet('');
+      } else if (name === 'duel') {
+        // Every spot is known up front, so a lead that can't be caught ends it early.
+        const first = (series[0] + series[1]) % 2;   // a rematch swaps who opens
+        duel = {
+          score: [0, 0], made: [0, 0], first, turn: first, done: [false, false], round: 0, spot: 0, x2: false,
+          plan: ROUNDS.map((r) => ({ spot: r.lo + Math.round(Math.random() * (r.hi - r.lo)), lift: r.lift || 0, x2: !!r.x2, say: r.say })),
+          sudden: false, over: false, winner: -1, lit: -1,
+        };
+        nextRound('');
       } else {
         if (state === 'aim' || state === 'flight') queue(null, 0.2);
         if (!keepStatus) say('Pull back anywhere and let go.');
@@ -3637,6 +3667,82 @@
       pullShoot(Math.cos(a) * p * VMAX, -Math.sin(a) * p * VMAX, 'bez');
     }
 
+    // 2 Players: both shoot from the same spot each round, and who goes first alternates.
+    const P = (p) => 'P' + (p + 1);
+    const worth = (r) => (r.spot < THREE ? 3 : 2) * (r.x2 ? 2 : 1);
+    function roundText() {
+      const d = duel;
+      if (d.over) return P(d.winner) + ' wins';
+      if (d.sudden) return 'Sudden death';
+      return d.x2 ? 'Money ball' : 'Round ' + d.round + ' of ' + ROUNDS.length;
+    }
+    // The most p could still add: this round if they haven't shot, then every round to come.
+    function left(p) {
+      const d = duel;
+      let n = d.done[p] ? 0 : worth(d);
+      if (!d.sudden) for (let i = d.round; i < d.plan.length; i++) n += worth(d.plan[i]);
+      return n;
+    }
+    function decided() {
+      const d = duel;
+      for (const p of [0, 1]) if (d.score[p] + left(p) < d.score[1 - p]) return 1 - p;
+      return -1;
+    }
+    function nextRound(lead) {
+      const d = duel;
+      d.round++;
+      d.done = [false, false];
+      d.sudden = d.round > d.plan.length;
+      const r = d.sudden ? { spot: 16 + Math.round(Math.random() * 108), lift: 0, x2: false } : d.plan[d.round - 1];
+      d.spot = r.spot;
+      d.x2 = r.x2;
+      d.turn = (d.first + d.round - 1) % 2;
+      keyA = 0.95; keyP = 0.72;
+      setLift(r.lift);
+      queue(d.spot, d.round === 1 ? 0.6 : 1.2);
+      show(d.sudden ? 'SUDDEN DEATH' : d.x2 ? 'MONEY BALL' : 'ROUND ' + d.round, 1.2);
+      const first = P(d.turn) + ' first.';
+      say((lead ? lead + ' ' : '') + (d.sudden ? 'Tied ' + d.score[0] + '–' + d.score[1] + '. Sudden death, ' + first
+        : d.x2 ? 'Last round, the money ball: double points. ' + first
+        : 'Round ' + d.round + ' of ' + d.plan.length + '. ' + (r.say ? r.say + ' ' : '') + first));
+      sync();
+      emit({ type: 'duel-round', round: d.round, sudden: d.sudden, x2: d.x2, turn: d.turn, score: [...d.score] });
+    }
+    function duelShot(s) {
+      const d = duel, p = d.turn, o = 1 - p;
+      d.done[p] = true;
+      const how = s.scored ? P(p) + ' hit.' : pick(s.rim ? LINES.clank : s.board ? LINES.glass : LINES.air);
+      const w = decided();
+      if (w >= 0) { endDuel(w); return; }
+      if (!d.done[o]) {
+        // Hand over: same spot, a fresh aim, and what's riding on it.
+        d.turn = o;
+        keyA = 0.95; keyP = 0.72;
+        queue(d.spot, 1.0);
+        show(P(o), 0.9);
+        const v = worth(d), stake = d.score[o] + v > d.score[p] + left(p) ? ' Make it and win.'
+          : d.score[o] + left(o) - v < d.score[p] ? ' Must make.' : '';
+        say(how + ' ' + P(o) + ', same spot.' + stake);
+        sync();
+        return;
+      }
+      nextRound(how);
+    }
+    function endDuel(w) {
+      const d = duel, early = !d.done[0] || !d.done[1] || (!d.sudden && d.round < d.plan.length);
+      d.over = true;
+      d.winner = w;
+      series[w]++;
+      queue(null, 2.4);
+      Sound.play('buzzer');
+      setTimeout(() => { if (duel === d) show(P(w) + ' WINS', 2.2); }, 700);
+      const a = d.score[w], b = d.score[1 - w], games = series[0] + series[1];
+      say(P(w) + (early ? ' can’t be caught: ' : ' wins, ') + a + '–' + b + '.' + (games > 1 ? ' Series ' + series[0] + '–' + series[1] + '.' : '') + ' 2 Players again for a rematch.');
+      sync();
+      emit({ type: 'duel-end', winner: w, score: [...d.score], made: [...d.made], rounds: d.round, early, series: [...series] });
+      setTimeout(() => { if (duel === d) setGame('free', true); }, 4200);
+    }
+
     /* Shots */
     function scored() {
       const three = shot.from < THREE, clean = !shot.rim && !shot.board;
@@ -3645,6 +3751,16 @@
       burst(clean ? 14 : 6);
       const line = clean ? pick(LINES.swish) : shot.rim >= 3 ? pick(LINES.rattle) : shot.rim ? pick(LINES.roll) : pick(LINES.bank);
       if (game === 'horse') { pop(clean ? 'SWISH' : 'GOOD'); return; }
+      if (game === 'duel') {
+        const d = duel, pts = worth(d);
+        d.score[d.turn] += pts;
+        d.made[d.turn]++;
+        d.lit = d.turn;
+        pop('+' + pts);
+        say(P(d.turn) + ': ' + (d.x2 ? 'money. ' : three ? pick(LINES.three) + ' ' : line + ' ') + '+' + pts);
+        sync(true);
+        return;
+      }
       if (shot.by === 'bez') { say('Bez: ' + line + ' Your turn.'); return; }
       streak++;
       if (game === 'clock') {
@@ -3676,6 +3792,7 @@
       queue(null, game === 'clock' ? 0.15 : 0.45);
       const report = { from: s.from, a: s.a, p: s.p, scored: s.scored, kind: verdict(s), bez: by === 'bez', by, game, rim: s.rim };
       if (game === 'horse') horseShot(s);
+      else if (game === 'duel') duelShot(s);
       else if (by === 'bez') { if (!s.scored) say('Even Bez misses. Your turn.'); }
       else {
         if (game === 'clock') clock.shots++;
@@ -3785,7 +3902,8 @@
       5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111',
       '+': '000010111010000', '!': '11101', ' ': '0000000000', A: '010101111101101', B: '110101110101110',
       D: '110101101101110', E: '111100110100111', G: '011100101101011', H: '101101111101101', I: '111010010010111',
-      M: '1000111011101011000110001', N: '10011101101110011001', O: '010101101101010', R: '110101110101101',
+      L: '100100100100111', M: '1000111011101011000110001', N: '10011101101110011001', O: '010101101101010',
+      P: '110101110100100', R: '110101110101101',
       S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010',
       W: '1000110001101011010101010', Y: '101101010010010', Z: '111001010100111',
     };
@@ -3885,6 +4003,7 @@
       });
       pops.forEach((p) => { if (p.t < 0.8 || tick & 2) text(p.text, p.x, Math.round(p.y - p.t * 16)); });
       if (game === 'clock' && clock.phase !== 'count') text(String(Math.ceil(clock.left)), 14, 6, 2);
+      if (game === 'duel' && !duel.over) text(P(duel.turn), 14, 6, 2);
       if (banner && (banner.t > 0.12 || tick & 2)) text(banner.text, 84, 34, banner.text.length > 8 ? 2 : 3);
       // ink, paper, and a quiet tone halfway between for the soft things
       const { ink, paper } = Colors.get(), mid = ink.map((c, i) => Math.round(c * 0.42 + paper[i] * 0.58)), d = img.data;
@@ -6017,6 +6136,7 @@
       else if (quiz) showQuiz();
       else if (top === W.hoops && Hoops.game === 'horse') horseTalk('<p>We’re mid-game. Your move.</p>');
       else if (top === W.hoops && Hoops.game === 'clock') say('<p>Clock’s running! I’ll keep quiet.</p>', { actions: [['Bye', leave]] });
+      else if (top === W.hoops && Hoops.game === 'duel') say('<p>Two-player game on. I’m just keeping score.</p>', { actions: [['Bye', leave]] });
       else if (top === W.piano) pianoMenu(focus);
       else if (top === W.hoops) coach();
       else home(focus);
@@ -6555,6 +6675,9 @@
         } else if (e.game === 'clock') {
           if (mode === 'horse') mode = null;
           if (shown && !busy()) { mode = 'coach'; say('<p>Sixty seconds. Three in a row doubles your points. Go go go!</p>'); }
+        } else if (e.game === 'duel') {
+          if (mode === 'horse' || mode === 'coach') mode = null;
+          if (shown && !busy()) say('<p><b>2 Players.</b> Pass it back and forth: you both shoot from the same spot each round, and the last round counts double. I’ll keep score.</p>', { actions: [['Bye', leave]] });
         } else if (mode === 'horse' && e.was === 'horse') {
           // A finished game leaves the rematch offer up; quitting goes home.
           mode = null;
@@ -6574,6 +6697,17 @@
         return;
       }
       if (e.type === 'clock-move') { if (shown) say('<p>Hoop’s moving! Shoot when it comes back to you.</p>', { quiet: true }); return; }
+      if (e.type === 'duel-end') {
+        if (!shown || busy()) return;
+        const w = e.winner, P = (p) => 'P' + (p + 1), n = (k) => k + (k === 1 ? ' make' : ' makes');
+        act('cheer', 1800);
+        hop();
+        say('<p><b>' + P(w) + ' wins, ' + e.score[w] + '–' + e.score[1 - w] + '!</b>' + (e.early ? ' Nobody was catching that.' : '') + '</p>' +
+          '<p class="b-hint">' + P(0) + ' ' + n(e.made[0]) + ', ' + P(1) + ' ' + n(e.made[1]) + '.' +
+          (e.series[0] + e.series[1] > 1 ? ' Series ' + e.series[0] + '–' + e.series[1] + '.' : '') + '</p>',
+        { actions: [['Rematch', () => play('duel')], ['Bye', leave]] });
+        return;
+      }
       if (mode !== 'horse' || !shown) return;
       const me1 = e.by === 'bez';
       if (e.type === 'set') {
@@ -6653,6 +6787,7 @@
         answer('<p><b>' + L.name + '</b>. ' + L.intro + '</p>', [['Teach me', () => begin('song', songAt)], ['In time', () => inTime(songAt)], ['Back', () => home(true)]]);
       } else if (has(q, /\b(horse)\b/)) play('horse');
       else if (has(q, /\b(60|sixty|clock|timed|minute)\b/)) play('clock');
+      else if (has(q, /\b(two|2)[- ]?players?\b|multi ?player|\b1 ?v(s|\.)? ?1\b|one on one|a friend|pass and play/)) play('duel');
       else if (has(q, /\bear\b|by ear|interval|pitch/)) ear();
       else if (has(q, /rhythm|tempo|in time|timing|metronome|\bbeat\b/)) songs(true, true);
       else if (has(q, /\bchords?\b/)) chordSets(true);
@@ -7166,6 +7301,7 @@
       out.push({ g: 'Writing', label: 'All writing', hint: '', k: 'writing thoughts blog index articles', icon: G.doc, run: () => Writing.open() });
       [['piano', 'Piano'], ['paint', 'Paint'], ['hoops', 'Hoops'], ['puzzle', 'Puzzle'], ['notes', 'Note Pad'], ['panel', 'Control Panel']].forEach(([id, name]) =>
         out.push({ g: 'Apps', label: name, hint: '', k: name + ' app game ' + id, icon: art('app-' + id), run: () => openWin(W[id]) }));
+      out.push({ g: 'Apps', label: 'Hoops, 2 players', hint: '', k: 'hoops basketball two 2 players multiplayer versus friend 1v1 game', icon: art('app-hoops'), run: () => { openWin(W.hoops); Hoops.setGame('duel'); } });
       THEMES.forEach(([id, name]) => out.push({ g: 'Desk', label: name + ' display', hint: id === root.dataset.theme ? 'On' : '', k: name + ' display theme colour color dark light', icon: G.display, run: () => setTheme(id) }));
       out.push(
         { g: 'Desk', label: 'Screen saver', hint: '', k: 'screen saver clock watch idle', icon: G.clock, run: () => Saver.start() },
