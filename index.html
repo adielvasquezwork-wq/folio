@@ -351,6 +351,13 @@
   .inline-link:hover { text-decoration-color: currentColor; }
   .desk a { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); transition: text-decoration-color .15s ease; }
   .desk a:hover { text-decoration-color: currentColor; }
+  /* The one phrase you can play with: a line drawn under it, by hand */
+  .desk a.idea { position: relative; white-space: nowrap; text-decoration: none; }
+  .idea svg { position: absolute; left: -1px; bottom: -.18em; width: calc(100% + 2px); height: .42em; overflow: visible; fill: none; stroke: color-mix(in srgb, currentColor 45%, transparent); stroke-width: 1.25; stroke-linecap: round; transition: stroke .3s var(--ease); }
+  .idea path { vector-effect: non-scaling-stroke; }
+  @keyframes idea { from { stroke-dasharray: 0 2; } to { stroke-dasharray: 1.4 2; } }
+  .idea:hover svg { stroke: var(--desk-ink); }
+  .idea:hover path, .idea.is-playing path { animation: idea .9s cubic-bezier(.65, 0, .35, 1) backwards; }
   .caret {
     display: inline-block;
     width: 2px; height: 1.05em;
@@ -403,6 +410,9 @@
   .icon:hover .a2 { transform: translate(1px, -1px) rotate(45deg); rx: 3.25px; }
   .icon:hover .a3 { transform: translate(-1px, 1px); }
   .icon:hover .a4 { transform: translate(1px, 1px); }
+  /* One Line's icon is a line until you make something; then it is what you made. */
+  #icon-line path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  #icon-line:hover path, #icon-line:focus-visible path { animation: lg-draw .9s cubic-bezier(.65, 0, .35, 1) both; }
   .t-lid { transform-origin: 100% 100%; }
   .icon:hover .t-lid, .icon:focus-visible .t-lid, .icon.is-drop .t-lid { transform: translateY(-1.4px) rotate(-14deg); }
 
@@ -1349,7 +1359,7 @@
     .desk a { transition: none; }
     .wk-slide > img, .wk-slide > video, .wk-slide > .wk-pair, .wk-card, .wk-card.is-closing, .wk-title.is-new { animation: none; }
     .chip svg, .peek, .wk-slide > img, .wk-slide > video, .wk-slide > .wk-pair, .wk-arrow { transition: none; }
-    .lg.is-playing path { animation: none !important; }
+    .lg.is-playing path, .idea path, #icon-line path { animation: none !important; }
     .saver, .sv-watch, .palette, .pal-scrim { animation: none; }
     .bez .bez-me, .balloon { animation: none !important; }
     .app svg *, .icon-art svg * { transition: none !important; animation: none !important; }
@@ -1379,6 +1389,7 @@
       <ul class="menu" id="m-adiel" role="menu" aria-labelledby="menu-adiel" hidden>
         <li role="none"><button class="mi" role="menuitem" type="button" data-work>Selected Work</button></li>
         <li role="none"><button class="mi" role="menuitem" type="button" data-win="writing">Writing</button></li>
+        <li role="none"><button class="mi" role="menuitem" type="button" data-one>One Line <span class="shortcut" aria-hidden="true">L</span></button></li>
         <li role="none"><button class="mi only-narrow" role="menuitem" type="button" data-win="apps">Apps</button></li>
         <li role="none"><a class="mi only-narrow" role="menuitem" href="mailto:hello@adiel.design">Contact</a></li>
         <li role="separator" class="sep"></li>
@@ -1439,7 +1450,7 @@
       <h1 class="who">Adiel Vásquez</h1>
       <p class="role">Brand designer</p>
     </header>
-    <p>I work across brand, web and motion, turning one clear idea into an identity a company can grow into.</p>
+    <p>I work across brand, web and motion, turning <a class="idea" href="#line" data-line title="Draw it">one clear idea<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 6.2C12 3.2 20 3 30 5.4S46 8.4 57 5.6 74 2.6 84 5 95 6.6 99 4.4"/></svg></a> into an identity a company can grow into.</p>
     <p>Currently a brand designer at <a href="https://hex.inc" target="_blank" rel="noopener" class="org" data-org="hex" data-peek="work/hex-reel.mp4" data-poster="work/hex-reel.webp" data-ar="16 / 9"><svg class="lg lg-hex" viewBox="-7 -5.5 74 34" aria-hidden="true"><rect x="-7" y="-5.5" width="74" height="34" rx="6"/><path d="M37.3502 22.848L45.0622 11.424L37.1582 0H43.8782L48.5502 7.04L53.0942 0L59.9102 0.032L52.0702 11.424L59.7182 22.848H52.8382L48.5502 16.032L44.3262 22.848H37.3502Z"/><path d="M37.408 0V5.056H27.744V8.96H36.736V13.856H27.744V17.792H37.504V22.848H21.792V0H37.408Z"/><path d="M13.728 0H19.68V22.848H13.728V13.92H5.952V22.848H0V0H5.952V8.864H13.728V0Z"/></svg><span>HEX</span></a>, where I’ve shaped identities for <a href="#work" data-project="0" class="org" data-org="dessn" data-peek="work/dessn-agent.mp4" data-poster="work/dessn-agent.webp" data-ar="16 / 9"><svg class="lg lg-dessn" viewBox="-5 -5 162 173" aria-hidden="true"><path pathLength="1" style="--i:0" d="M69.9006 162.398C69.9006 162.398 80.266 140.763 82.9704 119.128C85.6748 97.4943 84.621 74.4247 73.5809 70.3801C62.5408 66.3355 48.4889 74.4241 50.1619 84.1996C51.8349 93.9744 81.6099 99.3673 92.3157 80.8291C103.022 62.2908 111.72 35.6625 100.345 19.1462C88.9698 2.62997 58.8605 0.607791 46.8164 16.1127C34.7722 31.6176 46.8164 52.7851 46.8164 52.5155C46.8164 52.366 31.4621 47.673 20.7714 51.5204C12.1731 54.6148 1.84018 65.0419 7.24946 81.2678C12.6587 97.4943 34.4379 95.6594 34.4379 95.6594C34.4379 95.6594 8.00818 109.479 24.4013 125.995C40.7944 142.511 63.2093 121.95 63.2093 121.95"/><path pathLength="1" style="--i:1" d="M98.918 125.994C98.918 125.994 121.338 142.836 132.854 125.994C144.37 109.151 118.412 95.6581 118.412 95.6581C118.412 95.6581 149.792 97.4924 150.58 73.1533C151.368 48.8147 120.832 51.5191 120.832 51.5191"/></svg><span>Dessn</span></a> and <a href="#work" data-project="1" class="org" data-org="ataraxis" data-peek="" data-poster="work/ataraxis-cs-148.webp" data-ar="16 / 9"><svg class="lg lg-ataraxis" viewBox="0 2 42 37" aria-hidden="true"><path pathLength="1" style="--i:0" d="M2.21582 36.9995L20.8941 4.0283L39.5724 36.9995H2.21582Z"/><path pathLength="1" style="--i:1" d="M2.89795 36.9993L20.8653 18.2153L38.8327 36.9993H2.89795Z"/><path pathLength="1" style="--i:2" d="M4.42822 36.9996L20.9807 27.8349L37.5332 36.9996H4.42822Z"/></svg><span>Ataraxis</span></a>, among many others. I also build my own generative tools, for when the right one doesn’t exist yet.</p>
     <p>I’m also part of the <a href="https://www.awwwards.com/" target="_blank" rel="noopener">Awwwards</a> Young Jury, and away from the screen I read, climb volcanoes and play basketball.<span class="caret" aria-hidden="true"></span></p>
     <p class="meta">Find me on <a href="https://x.com/adieldesign" target="_blank" rel="noopener">X</a>, <a href="https://www.cosmos.so/adiell" target="_blank" rel="noopener">Cosmos</a> and <a href="https://savee.com/theadielv_/" target="_blank" rel="noopener">Savee</a>, or write to <button class="mail" id="mail" type="button" title="Copy the address">hello <span>[at]</span> adiel <span>[dot]</span> design</button>.</p>
@@ -1758,6 +1769,10 @@
     <span class="icon-art"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="a-tile a1" x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect class="a-tile a2" x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect class="a-tile a3" x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect class="a-tile a4" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></span>
     <span class="icon-label" aria-hidden="true">Apps</span>
   </button>
+  <button class="icon" id="icon-line" type="button" data-open="line" aria-label="One Line">
+    <span class="icon-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3.5 17.5C8 17.5 14.5 14 14.5 8.6 14.5 5.9 12.9 4.5 11.3 4.5 9.6 4.5 8.2 6 8.2 8.8 8.2 13.6 12.4 18 20.5 15.6"/></svg></span>
+    <span class="icon-label" aria-hidden="true">One Line</span>
+  </button>
   <button class="icon" id="icon-trash" type="button" data-open="trash" aria-label="Trash">
     <span class="icon-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t-lid" d="M5 7h14M9.5 7V5.3a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3V7"/><path d="M6.6 7l.8 11.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.4 7M10 10.5v6M14 10.5v6"/></svg></span>
     <span class="icon-label" aria-hidden="true">Trash</span>
@@ -2046,6 +2061,8 @@
     return {
       unlock, play, preload, note,
       get sfxOn() { return sfxOn; },
+      // For One Line, which brings its own instruments: the context, and the way out through the desk's volume.
+      out() { return unlock() ? { ctx, out: master } : null; },
       setSfx(on) { sfxOn = on; store.set('adiel-sfx', on ? 'on' : 'off'); },
       // 0–7, like the old speaker volume slider. It scales everything, the piano too.
       setVolume(v) { volume = gainFor(v); if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.02); },
@@ -2222,6 +2239,7 @@
     Bez.render();
     Panel.sync();
     Tune.sync();
+    Line.recolour();
   }
   function setTheme(id) {
     if (!ids.includes(id) || id === root.dataset.theme) return;
@@ -2356,13 +2374,14 @@
       const item = e.target.closest('.mi');
       if (!item) return;
       const { win, power } = item.dataset;
-      const flags = ['saver', 'bez', 'cleanup', 'trash', 'themeNext', 'closeAll', 'work'].filter((f) => f in item.dataset);
+      const flags = ['saver', 'bez', 'cleanup', 'trash', 'themeNext', 'closeAll', 'work', 'one'].filter((f) => f in item.dataset);
       if (!win && !power && !flags.length) { closeMenu(); return; } // links navigate normally
       blinkThen(rec, item, () => {
         closeMenu();
         if (flags.includes('saver')) Saver.start();
         else if (flags.includes('bez')) Bez.summon(true);
         else if (flags.includes('work')) Work.show();
+        else if (flags.includes('one')) Line.open();
         else if (flags.includes('cleanup')) Icons.cleanUp();
         else if (flags.includes('trash')) Icons.emptyTrash();
         else if (flags.includes('themeNext')) cycleTheme();
@@ -2469,6 +2488,7 @@
   const OPEN = [{ opacity: 0, transform: 'translateY(10px) scale(.9)' }, { opacity: 1, transform: 'none' }];
   const SHUT = [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px) scale(.95)' }];
   function openWin(win, opts = {}) {
+    Line.close();
     if (win.classList.contains('is-closing')) {           // reopened while still leaving
       win.getAnimations().forEach((a) => a.cancel());
       win.classList.remove('is-closing');
@@ -4832,6 +4852,7 @@
     function pause() { $$('video', track).forEach((v) => { v.pause(); v.muted = true; }); }
     // Bring it forward, or open it again if it was closed.
     function show(focus = true) {
+      Line.close();
       if (win.hidden || win.hasAttribute('data-boot')) openWin(win, { focus });
       else { raise(win); if (focus) win.focus({ preventScroll: true }); }
       if (isDocked(win)) win.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
@@ -5556,6 +5577,7 @@
     function open(ic) {
       const target = ic.dataset.open;
       if (target === 'work') Work.show();
+      else if (target === 'line') Line.open();
       else if (target === 'trash') emptyTrash();
       else openWin(W[target]);
     }
@@ -5592,6 +5614,11 @@
         ic.dataset.dragged = '1';
         if (d.over) {
           place(ic, d.from[0], d.from[1]);
+          // Your own line is the one thing here that can be thrown away.
+          if (ic.id === 'icon-line' && Line.made) {
+            openAlert({ title: 'Throw “' + labelOf(ic) + '” away?', text: 'It was only one line. You can always draw another.', ok: 'Throw away', cancel: 'Keep it', onOk: () => { Line.forget(); Sound.play('trash'); } });
+            return;
+          }
           openAlert({ title: '“' + labelOf(ic) + '” can’t be moved to the Trash.', text: 'It’s part of the desk. Nice try, though.' });
           return;
         }
@@ -5611,6 +5638,72 @@
     return { layout, cleanUp, emptyTrash, selectIcon };
   })();
   const selectIcon = Icons.selectIcon;
+
+  /* ==========================================================
+     One Line — draw a line and watch it become an identity. It
+     lives in line/ and loads the first time it is asked for; what
+     you make stays on the desk as its icon.
+  ========================================================== */
+  const Line = (() => {
+    const icon = $('#icon-line'), art = $('svg', icon), label = $('.icon-label', icon);
+    const blank = art.innerHTML, KEY = 'adiel-line';
+    const load = () => import('./line/line.js');
+    let app = null, busy = false, back = null;
+    const desk = {
+      store, reduced, fine: finePointer,
+      colors: () => { const c = Colors.get(); return { desk: c.desk, ink: c.deskInk }; },
+      barHeight: () => menubar.offsetHeight,
+      play: (name) => Sound.play(name),
+      // Quiet when the desk is; a recording still gets its soundtrack.
+      audio(always) { if (!Sound.sfxOn && !always) return null; const a = Sound.out(); if (a && !Sound.sfxOn) { const mute = a.ctx.createGain(); mute.gain.value = 0; mute.connect(a.out); a.out = mute; } return a; },
+      busy: () => Palette.isOpen || !!openRec || !alertBox.hidden || Power.isOff,
+      keep: dress,
+      onOpen() { back = document.activeElement; closeMenu(); Bez.dismiss(); Work.pause(); setActive(null); },
+      onClose() { if (!W.work.hidden) Work.play(); if (back && document.contains(back) && back.focus) back.focus({ preventScroll: true }); },
+    };
+    // The icon wears the mark.
+    async function dress(s) {
+      const m = await load(), i = m.iconOf(s);
+      if (!i) return;
+      art.innerHTML = '<g transform="translate(12 12)" stroke-width="' + i.w.toFixed(2) + '">' + i.d.map((d) => '<path pathLength="1" d="' + d + '"/>').join('') + '</g>';
+      label.textContent = i.name;
+      icon.setAttribute('aria-label', i.name + ', your line');
+    }
+    function forget() {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      art.innerHTML = blank;
+      label.textContent = 'One Line';
+      icon.setAttribute('aria-label', 'One Line');
+    }
+    async function open(o) {
+      if (busy || (app && app.isOpen)) return;
+      busy = true;
+      Sound.unlock();
+      const mine = store.get(KEY);
+      try {
+        if (!app) app = (await load()).createLine(desk);
+        const ok = app.open(o || (mine ? { line: mine } : {}));
+        if (!ok) openAlert({ title: 'One Line can’t draw here.', text: 'It needs WebGL 2, which this browser doesn’t offer.' });
+      } catch (e) {
+        openAlert({ title: 'One Line didn’t load.', text: 'The connection may have dropped. Try it again in a moment.' });
+      }
+      busy = false;
+    }
+    $$('[data-line]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); open(); }));
+    if (!reduced.matches) setTimeout(() => $('.idea').classList.add('is-playing'), 1500);
+    // A link can carry somebody's line.
+    const sent = () => { const m = location.hash.match(/^#line=([\w.%~!*'()-]+)$/); if (m) open({ line: m[1], gift: m[1] !== store.get(KEY) }); };
+    addEventListener('hashchange', sent);
+    return {
+      open, forget,
+      boot() { const s = store.get(KEY); if (s) dress(s); sent(); },
+      close() { if (app && app.isOpen) app.close(); },
+      recolour() { if (app) app.recolour(); },
+      get isPlaying() { return !!app && app.isPlaying; },
+      get isOpen() { return !!app && app.isOpen; },
+      get made() { return !!store.get(KEY); },
+    };
+  })();
 
   /* ==========================================================
      Alert — one button, or OK and Cancel with something to do.
@@ -5669,6 +5762,7 @@
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     function tidy() {
       closeMenu();
+      Line.close();
       Saver.stop();
       Bez.dismiss();
       if (!alertBox.hidden) closeAlert(false);
@@ -5797,7 +5891,7 @@
     addEventListener('resize', stop);
     document.addEventListener('visibilitychange', () => { lastInput = performance.now(); });
     setInterval(() => {
-      if (!on && !document.hidden && alertBox.hidden && !Power.isOff && performance.now() - lastInput > IDLE) start();
+      if (!on && !document.hidden && alertBox.hidden && !Power.isOff && !Line.isPlaying && performance.now() - lastInput > IDLE) start();
     }, 1000);
 
     return { start, stop };
@@ -6834,6 +6928,9 @@
       } else if (has(q, /clean ?up|tidy|arrange|messy/)) {
         Icons.cleanUp();
         answer('<p>Tidied the desktop.</p>');
+      } else if (has(q, /one line|(make|draw|design|need|want)\b.*\b(logo|brand|identity|mark)\b|\b(my|a) (logo|brand|identity)\b|brand me|generat/)) {
+        act('cheer', 900);
+        answer('<p>That’s <b>One Line</b>. Draw a single line and the desk turns it into an identity, with a film and a tune. Handles and all. I’m quite proud of it.</p>', [['Draw one', () => { hush(); Line.open(); }], ['Back', () => home(true)]]);
       } else if (has(q, /paint|draw|doodle|sketch/)) {
         openWin(W.paint, { scroll: true });
         answer('<p>Paint’s open. Double-click the eraser to start over, and Ctrl+Z (⌘Z on a Mac) undoes. Your drawing stays in this browser.</p>');
@@ -6974,6 +7071,7 @@
     if (Paint.active && Paint.keydown(e)) return;
     if (e.key === '?' && !e.repeat) { e.preventDefault(); Bez.toggle(); return; }
     if (e.code === 'KeyT' && !e.repeat) { cycleTheme(); return; }
+    if (e.key === 'l' && !e.repeat) { Line.open(); return; }
     if (e.key === 'Escape') {
       if (openRec) { closeMenu(true); return; }
       const top = activeWin();
@@ -7302,6 +7400,7 @@
       [['piano', 'Piano'], ['paint', 'Paint'], ['hoops', 'Hoops'], ['puzzle', 'Puzzle'], ['notes', 'Note Pad'], ['panel', 'Control Panel']].forEach(([id, name]) =>
         out.push({ g: 'Apps', label: name, hint: '', k: name + ' app game ' + id, icon: art('app-' + id), run: () => openWin(W[id]) }));
       out.push({ g: 'Apps', label: 'Hoops, 2 players', hint: '', k: 'hoops basketball two 2 players multiplayer versus friend 1v1 game', icon: art('app-hoops'), run: () => { openWin(W.hoops); Hoops.setGame('duel'); } });
+      out.push({ g: 'Apps', label: 'One Line', hint: 'L', k: 'one line draw logo mark brand identity generator generative tool idea film', icon: art('icon-line'), run: () => Line.open() });
       THEMES.forEach(([id, name]) => out.push({ g: 'Desk', label: name + ' display', hint: id === root.dataset.theme ? 'On' : '', k: name + ' display theme colour color dark light', icon: G.display, run: () => setTheme(id) }));
       out.push(
         { g: 'Desk', label: 'Screen saver', hint: '', k: 'screen saver clock watch idle', icon: G.clock, run: () => Saver.start() },
@@ -7391,6 +7490,7 @@
   Panel.boot();
   Tune.boot();
   Work.boot();
+  Line.boot();
 })();
 </script>
 </body>
